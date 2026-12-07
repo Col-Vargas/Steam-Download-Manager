@@ -1,119 +1,164 @@
 <div align="center">
-  <img src="app-icon.png" alt="SteamDownloadManager Logo" width="84" height="84" />
-  <h1>SteamDownloadManager (S-D-M)</h1>
+  <br />
+  <img src="docs/logo.png" alt="S-D-M Logo" width="96" height="96" />
+  <h1>SteamDownloadManager <kbd>S-D-M</kbd></h1>
   <p>
-    A lightweight Windows desktop utility for monitoring Steam downloads, scheduling automatic shutdown/sleep, browsing your Steam library, testing network speed, and managing downloads from your phone over LAN.
+    <strong>Real-time Steam download monitor, smart power scheduler, library browser, live speedtest &amp; LAN mobile remote.</strong>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square" alt="Windows" />
-    <img src="https://img.shields.io/badge/.NET%20Framework-4.7.2-512BD4?style=flat-square" alt=".NET 4.7.2" />
-    <img src="https://img.shields.io/badge/UI-Edge%20WebView2-10B981?style=flat-square" alt="WebView2" />
-    <img src="https://img.shields.io/badge/VAC-Read--Only%20Safe-22C55E?style=flat-square" alt="VAC Safe" />
-    <img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-8B5CF6?style=flat-square" alt="License" />
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows" />
+    <img src="https://img.shields.io/badge/.NET-4.7.2-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 4.7.2" />
+    <img src="https://img.shields.io/badge/UI-WebView2-10B981?style=for-the-badge&logo=microsoftedge&logoColor=white" alt="WebView2" />
+    <img src="https://img.shields.io/badge/VAC-100%25%20Read--Only-22C55E?style=for-the-badge&logo=steam&logoColor=white" alt="VAC Safe" />
+    <img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-8B5CF6?style=for-the-badge" alt="License" />
   </p>
+
+  <p>
+    <a href="#preview">Preview</a> &nbsp;•&nbsp;
+    <a href="#features">Features</a> &nbsp;•&nbsp;
+    <a href="#how-it-works">How It Works</a> &nbsp;•&nbsp;
+    <a href="#build-from-source">Build</a> &nbsp;•&nbsp;
+    <a href="#license">License</a>
+  </p>
+  <br />
 </div>
 
 ---
 
-## Screenshots
+## Preview
 
-### Download Manager
-Monitors active Steam downloads in real time (`FileSystemWatcher` + `content_log.txt` + read-only `steam.exe` disk I/O), displays live network speed (`MB/s`), ETA, and executes your chosen power action when complete.
-
-![Download Manager](docs/downloads.png)
-
-### Steam Library & Filters
-Lists all games on your Steam account (installed and uninstalled) across every Steam library folder (`libraryfolders.vdf`, `appmanifest_*.acf`, `localconfig.vdf`) with vertical cover art, instant search, and sorting/status filters.
-
-![Steam Library](docs/library.png)
-
-### Live Speedtest
-Measures Ping, Jitter, Download, and Upload over Cloudflare Edge with a real-time 240° logarithmic speedometer dial and live sparkline graph.
-
-![Speedtest](docs/speedtest.png)
-
-### Settings & LAN Mobile Remote
-Switch between 12 languages, toggle Discord Rich Presence, configure Discord Webhooks, or enable the built-in LAN Web Server to monitor and control downloads from your phone via QR code.
-
-![Settings and LAN Remote](docs/settings-lan.png)
-
----
-
-## Key Features
-
-- **Instant Steam Download Detection** — Watches Steam's `logs\content_log.txt`, `steamapps\downloading\`, and `appmanifest_*.acf` via `FileSystemWatcher`. Combines Steam's log rate with read-only `GetProcessIoCounters` telemetry so speed (`MB/s`) and ETA update every second instead of stalling between manifest flushes.
-- **Post-Download Power Actions** — Automatically shut down (with a cancelable 60-second timer), put the PC to sleep, launch the downloaded game (`steam://run/<AppID>`), or send a Discord Webhook notification.
-- **LAN Web Version (Mobile Remote)** — Built-in zero-admin `TcpListener` HTTP server. Enable it in Settings, scan the QR code from any phone on the same Wi-Fi, and monitor progress or cancel/trigger shutdown remotely.
-- **Discord Rich Presence** — Automatically detects the game you are downloading or playing on Steam and displays it on your Discord profile with a 512×512 square cover image.
-- **Single-EXE Embedded UI** — All HTML, CSS, JS, and icon assets are compiled into `SteamDownloadManager.exe` as embedded resources and served in memory through WebView2 (`https://sdm.app/`). No loose web files in the Release directory.
-- **12 Languages + Auto-Detect** — Automatically matches your OS locale on first launch (English, Türkçe, Deutsch, Français, Español, Русский, Português, Italiano, 日本語, 한국어, 简体中文, العربية) and includes a built-in onboarding tutorial.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/downloads.png" alt="Download Manager" />
+      <br />
+      <strong>Download Manager</strong> — Live 1s speed, ETA, graph &amp; post-download actions
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/library.png" alt="Steam Library" />
+      <br />
+      <strong>Steam Library</strong> — All owned &amp; installed games with vertical cover art
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/speedtest.png" alt="Live Speedtest" />
+      <br />
+      <strong>Live Speedtest</strong> — 240° animated dial for Ping, Jitter, Download &amp; Upload
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/settings-lan.png" alt="Settings & LAN Remote" />
+      <br />
+      <strong>LAN Mobile Remote</strong> — Control downloads &amp; shutdown from your phone via QR
+    </td>
+  </tr>
+</table>
 
 ---
 
-## VAC & Account Safety
+## Features
 
-S-D-M **never** reads or writes Steam process memory, never injects DLLs, and never hooks game or Steam binaries.
-
-- Process info (`PID`, `ActiveUser`, `SteamPath`, `RunningAppId`) is read strictly from `HKCU\Software\Valve\Steam`.
-- Library and download data is read strictly in read-only mode (`FileShare.ReadWrite | FileShare.Delete`) from local `.vdf`, `.acf`, and `content_log.txt` files.
-- Throughput telemetry uses standard Windows `GetProcessIoCounters` with `PROCESS_QUERY_LIMITED_INFORMATION`.
+| Module | What it does |
+| :--- | :--- |
+| **Instant Download Detection** | Watches `logs\content_log.txt`, `steamapps\downloading\`, and `appmanifest_*.acf` via `FileSystemWatcher` + read-only `steam.exe` disk I/O (`GetProcessIoCounters`). Updates speed (`MB/s`) and ETA every second without waiting for Steam's 30–60s manifest flushes. |
+| **Smart Power Actions** | When a download finishes: **Shut down PC** (cancelable 60s countdown), **Sleep**, **Launch game** (`steam://run/<AppID>`), or send a **Discord Webhook** alert. |
+| **LAN Web Remote** | Zero-admin `TcpListener` HTTP server built into the executable. Toggle it in Settings, scan the QR code from your phone on the same Wi-Fi, and monitor or cancel shutdown remotely. |
+| **Discord Rich Presence** | Automatically picks up the game you are downloading or playing on Steam and displays it on Discord with a 512×512 square game cover. |
+| **Single-EXE Embedded UI** | `index.html`, `styles.css`, `app.js`, `i18n.js`, and icons are compiled straight into `SteamDownloadManager.exe` and served in memory via WebView2 (`https://sdm.app/`). |
+| **12 Languages + Onboarding** | Auto-detects OS language on first launch with an interactive tutorial. |
 
 ---
 
-## Project Structure
+## How It Works
 
-```text
-├── SteamSmartShutdownLauncher.sln
-├── SteamSmartShutdownLauncher/
-│   ├── SteamSmartShutdownLauncher.csproj
-│   ├── MainWindow.xaml / MainWindow.xaml.cs    # WebView2 host, embedded resource router, Discord RPC
-│   ├── SteamService.cs                         # Registry, libraryfolders.vdf, localconfig.vdf, ACF reader
-│   ├── SteamDownloadMonitor.cs                 # FileSystemWatcher + content_log + Process IO monitor
-│   ├── EmbeddedWebServer.cs                    # Zero-admin LAN TcpListener HTTP server & mobile UI
-│   ├── app-icon.ico / app-icon.png
-│   └── Properties/AssemblyInfo.cs
-├── index.html                                  # Embedded into EXE
-├── styles.css                                  # Embedded into EXE
-├── app.js                                      # Embedded into EXE
-├── i18n.js                                     # 12-language dictionary (embedded into EXE)
-├── docs/                                       # README screenshots
-└── LICENSE                                     # CC BY-NC-SA 4.0
+```mermaid
+flowchart LR
+    subgraph Steam ["Steam Client (Read-Only)"]
+        R["Registry\nHKCU\\Software\\Valve\\Steam"]
+        L["logs/content_log.txt\n& appmanifest_*.acf"]
+        IO["steam.exe Process I/O\nGetProcessIoCounters"]
+    end
+
+    subgraph SDM ["SteamDownloadManager.exe"]
+        M["SteamDownloadMonitor\n(FileSystemWatcher + 1s Telemetry)"]
+        W["EmbeddedWebServer\n(TcpListener 0.0.0.0:8080)"]
+        UI["WebView2 Host\n(https://sdm.app/ in-memory)"]
+        RPC["DiscordRpcClient\n(512x512 Game Cover)"]
+    end
+
+    R & L & IO --> M
+    M --> UI
+    M --> W
+    M --> RPC
+    W --> Phone["Phone / Browser on LAN"]
 ```
 
+<details>
+<summary><strong>VAC &amp; Account Safety Details</strong></summary>
+<br />
+
+- Zero memory reading, zero DLL injection, zero process hooks.
+- Reads `PID`, `ActiveUser`, `SteamPath`, and `RunningAppId` from Windows Registry only.
+- Opens `.vdf`, `.acf`, and `content_log.txt` with `FileShare.ReadWrite | FileShare.Delete` (read-only).
+- Disk write throughput uses standard Win32 `GetProcessIoCounters` with `PROCESS_QUERY_LIMITED_INFORMATION`.
+
+</details>
+
+<details>
+<summary><strong>Supported Languages (12)</strong></summary>
+<br />
+
+| | | | |
+| :--- | :--- | :--- | :--- |
+| English (`en`) | Türkçe (`tr`) | Deutsch (`de`) | Français (`fr`) |
+| Español (`es`) | Русский (`ru`) | Português (`pt`) | Italiano (`it`) |
+| 日本語 (`ja`) | 한국어 (`ko`) | 简体中文 (`zh`) | العربية (`ar`) |
+
+</details>
+
+<details>
+<summary><strong>Repository Layout</strong></summary>
+<br />
+
+```text
+├── SteamDownloadManager.sln
+├── docs/                          # README screenshots & logo
+└── src/
+    ├── SteamDownloadManager.csproj
+    ├── packages.config
+    ├── MainWindow.xaml(.cs)       # WebView2 virtual host & Discord RPC bridge
+    ├── SteamService.cs            # Registry, libraryfolders.vdf, localconfig.vdf, ACF parser
+    ├── SteamDownloadMonitor.cs    # Real-time FileSystemWatcher + content_log + Process IO
+    ├── EmbeddedWebServer.cs       # Zero-admin LAN TcpListener HTTP server & mobile UI
+    ├── Assets/                    # App icon (.ico / .png)
+    └── WebUI/                     # Embedded frontend (index.html, styles.css, app.js, i18n.js)
+```
+
+</details>
+
 ---
 
-## Building from Source
+## Build from Source
 
-### Requirements
-- Windows 10 / 11 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (preinstalled on Windows 11)
-- Visual Studio 2022 or MSBuild Build Tools with **.NET Framework 4.7.2** targeting pack
-- NuGet CLI (`nuget restore`)
-
-### Build Steps
+**Requirements:** Windows 10/11, [Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/), .NET Framework 4.7.2 SDK / MSBuild, NuGet CLI.
 
 ```powershell
-# 1. Clone the repository
 git clone https://github.com/Col-Vargas/Steam-Download-Manager.git
 cd Steam-Download-Manager
 
-# 2. Restore NuGet packages (WebView2, DiscordRichPresence, Newtonsoft.Json)
-nuget restore SteamSmartShutdownLauncher.sln
-
-# 3. Build Release
-msbuild SteamSmartShutdownLauncher.sln /p:Configuration=Release /t:Rebuild
+nuget restore SteamDownloadManager.sln
+msbuild SteamDownloadManager.sln /p:Configuration=Release /t:Rebuild
 ```
 
-The clean Release build is output to `SteamSmartShutdownLauncher\bin\Release\SteamDownloadManager.exe` alongside only its required runtime DLLs.
+Compiled output is placed in `src\bin\Release\SteamDownloadManager.exe` with only the required runtime DLLs — no loose HTML/CSS/JS files.
 
 ---
 
 ## License
 
-This project is free and open-source software licensed under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**.
+Licensed under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**.
 
-- Free for personal use, inspection, and modification.
+- Free and open-source for personal use and modification.
 - **Commercial use and resale are strictly prohibited.**
-- Derivative works must be shared under the same license.
-
-See [LICENSE](LICENSE) for full details.
+- Derivative works must use the same license. See [LICENSE](LICENSE).
