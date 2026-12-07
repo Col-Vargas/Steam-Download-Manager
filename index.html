@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SteamDownloadManager (S-D-M)</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-window">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-top" id="sidebarDrag">
+        <div class="app-brand-logo">
+          <img src="app-icon.png" alt="Logo" class="brand-img">
+          <span class="brand-status-dot offline" id="brandStatusDot"></span>
+        </div>
+        <div class="steam-user-box">
+          <div class="steam-user-name" id="sidePersonaName" data-i18n="searchingSteam">Steam aranıyor...</div>
+          <div class="steam-user-status" id="sideStatusText" data-i18n="processNotBound">Steam kapalı</div>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="menu-group">
+          <div class="menu-heading" data-i18n="menuGames">KÜTÜPHANE</div>
+          <button class="side-link active" data-tab="tab-library" data-filter="all">
+            <svg class="side-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span class="link-label" data-i18n="menuOwned">Tüm Oyunlar</span>
+            <span class="link-badge" id="badgeAllGames">0</span>
+          </button>
+          <button class="side-link" data-tab="tab-library" data-filter="installed">
+            <svg class="side-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4m4-5l5 5 5-5m-5 5V3"/></svg>
+            <span class="link-label" data-i18n="menuInstalled">Yüklü</span>
+            <span class="link-badge badge-green" id="badgeInstalledGames">0</span>
+          </button>
+        </div>
+
+        <div class="menu-group">
+          <div class="menu-heading" data-i18n="menuSmartShutdown">İNDİRMELER</div>
+          <button class="side-link" data-tab="tab-download">
+            <svg class="side-icon" viewBox="0 0 24 24"><path d="M12 3v11m0 0l4-4m-4 4l-4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+            <span class="link-label" data-i18n="menuActiveDownload">İndirme Yöneticisi</span>
+            <span class="pulse-dot" id="activeDlDot" style="display: none;"></span>
+          </button>
+        </div>
+
+        <div class="menu-group">
+          <div class="menu-heading" data-i18n="menuTools">ARAÇLAR</div>
+          <button class="side-link" data-tab="tab-speedtest">
+            <svg class="side-icon" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span class="link-label" data-i18n="menuSpeedtest">Hız Testi</span>
+          </button>
+          <button class="side-link" data-tab="tab-system">
+            <svg class="side-icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span class="link-label" data-i18n="menuSystem">Steam & Sistem</span>
+          </button>
+          <button class="side-link" data-tab="tab-settings">
+            <svg class="side-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            <span class="link-label" data-i18n="menuSettings">Ayarlar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Shutdown Countdown (only visible when countdown is active) -->
+      <div class="sidebar-bottom-countdown" id="sideCountdown" style="display: none;">
+        <div class="cd-head" data-i18n="countdownHead">KAPANMA SAYACI</div>
+        <div class="cd-time" id="sideCountdownTime">60 sn</div>
+        <button class="btn-cancel-cd" id="btnSideCancelCd" data-i18n="cancelCountdown">İptal Et</button>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <div class="main-wrapper">
+
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-drag" id="topbarDrag">
+          <div class="nav-arrows">
+            <button class="arrow-btn" id="btnNavBack" data-i18n-title="back" title="Geri">
+              <svg viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button class="arrow-btn" id="btnNavForward" data-i18n-title="forward" title="İleri">
+              <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <div class="topbar-tabs">
+            <button class="topbar-tab active" id="tabFilterAll" data-i18n="menuOwned">Tüm Oyunlar</button>
+            <button class="topbar-tab" id="tabFilterInstalled" data-i18n="menuInstalled">Yüklü</button>
+            <div class="tab-divider"></div>
+
+            <!-- Working Filter Popover Trigger -->
+            <div class="filter-dropdown-wrap" id="filterDropdownWrap">
+              <button class="topbar-tab tab-icon-btn" id="btnFilterToggle" data-i18n-title="filter" title="Filtrele">
+                <svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                <span data-i18n="filter">Filtrele</span>
+                <span class="filter-active-dot" id="filterActiveDot" style="display:none;"></span>
+              </button>
+
+              <div class="filter-popover" id="filterPopover">
+                <div class="fp-section">
+                  <div class="fp-label" data-i18n="filterSortBy">Sıralama</div>
+                  <button class="fp-option active" data-sort="az" data-i18n="sortAZ">Ada göre (A–Z)</button>
+                  <button class="fp-option" data-sort="za" data-i18n="sortZA">Ada göre (Z–A)</button>
+                  <button class="fp-option" data-sort="installed" data-i18n="sortInstalledFirst">Önce yüklüler</button>
+                  <button class="fp-option" data-sort="size" data-i18n="sortSizeDesc">Boyuta göre</button>
+                </div>
+                <div class="fp-divider"></div>
+                <div class="fp-section">
+                  <div class="fp-label" data-i18n="filterStatus">Durum</div>
+                  <button class="fp-status-option active" data-status="all" data-i18n="statusAll">Tümü</button>
+                  <button class="fp-status-option" data-status="installed" data-i18n="statusInstalled">Yüklü</button>
+                  <button class="fp-status-option" data-status="not-installed" data-i18n="statusNotInstalled">Yüklü değil</button>
+                </div>
+                <div class="fp-divider"></div>
+                <button class="fp-reset" id="btnResetFilters" data-i18n="resetFilters">Sıfırla</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="topbar-search">
+            <svg class="search-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" class="search-field" id="topSearchInput" data-i18n-placeholder="searchPlaceholder" placeholder="Oyun veya AppID ara">
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="btn-tutorial" id="btnTutorial" data-i18n-title="tutorialBtn" title="Rehber">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span data-i18n="tutorialBtn">Rehber</span>
+          </button>
+          <div class="window-controls">
+            <button class="win-btn win-min" id="btnMin" data-i18n-title="minimize" title="Küçült">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button class="win-btn win-max" id="btnMax" data-i18n-title="maximize" title="Ekranı Kapla">
+              <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+            </button>
+            <button class="win-btn win-close" id="btnClose" data-i18n-title="close" title="Kapat">
+              <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENT AREA -->
+      <main class="content-area">
+
+        <!-- ============================================== -->
+        <!-- PAGE 1: LIBRARY (POSTER ART GRID)              -->
+        <!-- ============================================== -->
+        <section class="view-pane active" id="tab-library">
+          <div class="poster-grid-header">
+            <div class="grid-title-row">
+              <h2 class="section-heading" id="libraryHeading" data-i18n="headingOwned">Tüm Oyunlar</h2>
+              <span class="game-total-count" id="libraryTotalCount">0</span>
+            </div>
+          </div>
+          <div class="poster-grid" id="posterGrid"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- PAGE 2: DOWNLOAD MANAGER (REDESIGNED)          -->
+        <!-- ============================================== -->
+        <section class="view-pane" id="tab-download">
+          <div class="dl-page-header">
+            <h2 class="section-heading" data-i18n="dlHeading">İndirme Yöneticisi</h2>
+            <p class="section-desc" data-i18n="dlDescDefault">Steam indirmesini takip et, bitince bilgisayarı kapat veya uyku moduna al.</p>
+          </div>
+
+          <!-- Auto-Detected Active Steam Download Banner -->
+          <div class="auto-detected-card" id="autoBanner" style="display: none;">
+            <div class="ad-left">
+              <div class="ad-pulse"></div>
+              <div>
+                <div class="ad-title" data-i18n="dlAutoTitle">Aktif Steam indirmesi bulundu</div>
+                <div class="ad-game" id="autoBannerGameName">-</div>
+              </div>
+            </div>
+            <button class="btn-modern btn-primary" id="btnApplyAuto">
+              <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span data-i18n="dlApplyAuto">Takibe Al</span>
+            </button>
+          </div>
+
+          <!-- Main Download Hero Card -->
+          <div class="dl-hero-card">
+            <div class="dl-hero-top">
+              <!-- Poster with Fallback -->
+              <div class="dl-poster-frame" id="dlPosterFrame">
+                <img class="dl-poster-img" id="dlPosterImg" src="" alt="" style="display:none;">
+                <div class="dl-poster-fallback" id="dlPosterFallback">
+                  <svg viewBox="0 0 24 24"><path d="M6 11h4m-2-2v4m7-3h.01m2.99 2h.01M6.5 19l2.2-6.5a2 2 0 011.9-1.5h2.8a2 2 0 011.9 1.5L17.5 19M5 7h14a3 3 0 013 3v4a5 5 0 01-5 5H7a5 5 0 01-5-5v-4a3 3 0 013-3z"/></svg>
+                  <span id="dlPosterFallbackName" data-i18n="dlNoGameSelected">Oyun seçilmedi</span>
+                </div>
+              </div>
+
+              <!-- Game Info, Progress & Stats -->
+              <div class="dl-hero-body">
+                <div class="dl-title-bar">
+                  <div class="dl-game-identity">
+                    <h3 class="dl-game-name" id="gameLabel" data-i18n="dlNoGameSelected">Oyun seçilmedi</h3>
+                    <div class="dl-game-sub">
+                      <span class="dl-appid-chip" id="dlAppIdChip" style="display:none;">AppID: -</span>
+                      <span class="dl-state-pill idle" id="dlStatePill" data-i18n="dlStatusIdle">Hazır</span>
+                    </div>
+                  </div>
+                  <div class="dl-percent-big" id="percentVal">%0.0</div>
+                </div>
+
+                <!-- Progress Track -->
+                <div class="progress-bar-container">
+                  <div class="progress-bar-fill" id="progressFluid" style="width: 0%;"></div>
+                </div>
+
+                <!-- 3 Clean Metric Pills -->
+                <div class="dl-metrics-row">
+                  <div class="dl-metric-box">
+                    <span class="dl-metric-lbl" data-i18n="dlSpeedLabel">Ağ Hızı</span>
+                    <span class="dl-metric-val color-green" id="dlSpeedVal">--</span>
+                  </div>
+                  <div class="dl-metric-box">
+                    <span class="dl-metric-lbl" data-i18n="dlEtaLabel">Kalan Süre</span>
+                    <span class="dl-metric-val" id="dlEtaVal">--:--:--</span>
+                  </div>
+                  <div class="dl-metric-box">
+                    <span class="dl-metric-lbl" data-i18n="dlDownloadedLabel">İndirilen</span>
+                    <span class="dl-metric-val" id="sizeVal">0.0 / 0.0 MB</span>
+                  </div>
+                </div>
+
+                <!-- Network Usage Graph -->
+                <div class="dl-graph-box">
+                  <div class="dl-graph-head">
+                    <span data-i18n="dlGraphTitle">Ağ Kullanımı</span>
+                    <span id="peakSpeedText">Tepe: 0.0 MB/s</span>
+                  </div>
+                  <canvas id="speedCanvas" height="68"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Bar (Clean, Single-Line, Contextual Buttons) -->
+            <div class="dl-action-bar">
+              <div class="dl-action-left">
+                <label class="dl-action-label" for="postActionSelect" data-i18n="dlPostActionLabel">İndirme bitince</label>
+                <div class="select-wrap">
+                  <select class="modern-select" id="postActionSelect">
+                    <option value="shutdown" data-i18n="actShutdown">Bilgisayarı kapat (60 sn)</option>
+                    <option value="sleep" data-i18n="actSleep">Uyku moduna al</option>
+                    <option value="launch" data-i18n="actLaunch">Oyunu başlat</option>
+                    <option value="notify" data-i18n="actNotify">Sadece bildir</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="dl-action-right">
+                <button class="btn-modern btn-primary" id="btnStartTracking">
+                  <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  <span data-i18n="btnStartTracking">Takibi Başlat</span>
+                </button>
+                <button class="btn-modern btn-danger" id="btnStopTracking" style="display: none;">
+                  <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                  <span data-i18n="btnStopTracking">Durdur</span>
+                </button>
+                <button class="btn-modern btn-ghost" id="btnLaunchGame">
+                  <svg viewBox="0 0 24 24"><path d="M6 11h4m-2-2v4m7-3h.01m2.99 2h.01M6.5 19l2.2-6.5a2 2 0 011.9-1.5h2.8a2 2 0 011.9 1.5L17.5 19M5 7h14a3 3 0 013 3v4a5 5 0 01-5 5H7a5 5 0 01-5-5v-4a3 3 0 013-3z"/></svg>
+                  <span data-i18n="btnLaunchGame">Oyna</span>
+                </button>
+                <button class="btn-modern btn-warn" id="btnCancelAction" style="display: none;">
+                  <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  <span data-i18n="btnCancelPower">Kapanmayı İptal Et</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Activity Log & Manual Selection -->
+          <div class="dl-bottom-row">
+            <div class="dl-panel log-panel">
+              <div class="dl-panel-head">
+                <span data-i18n="dlLogTitle">İşlem Geçmişi</span>
+                <button class="btn-text-subtle" id="btnClearLog" data-i18n="dlLogClear">Temizle</button>
+              </div>
+              <div class="log-entries" id="logList">
+                <div class="log-row"><span class="log-tag">[--:--:--]</span> <span data-i18n="dlLogReady">Beklemede.</span></div>
+              </div>
+            </div>
+
+            <div class="dl-panel manual-panel">
+              <div class="dl-panel-head">
+                <span data-i18n="dlManualTitle">Manuel Seçim</span>
+              </div>
+              <div class="manual-form">
+                <div class="field-group">
+                  <label class="input-lbl" data-i18n="dlAppIdLabel">AppID</label>
+                  <div class="input-inline">
+                    <input type="text" class="dark-input" id="appIdInput" placeholder="730">
+                    <button class="btn-icon-square" id="btnSearchApp" data-i18n-title="filter" title="Ara">
+                      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label class="input-lbl" data-i18n="dlSteamFolderLabel">Steam Klasörü</label>
+                  <input type="text" class="dark-input" id="steamPathInput" placeholder="C:\Program Files (x86)\Steam" readonly>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- PAGE 3: LIVE SPEEDTEST (ANIMATED NEEDLE GAUGE) -->
+        <!-- ============================================== -->
+        <section class="view-pane" id="tab-speedtest">
+          <div class="dl-page-header">
+            <h2 class="section-heading" data-i18n="stHeading">Hız Testi</h2>
+            <p class="section-desc" data-i18n="stDesc">Ping, indirme ve yükleme hızını canlı ölç.</p>
+          </div>
+
+          <div class="st-dashboard">
+            <!-- Top 4 Live Metric Cards -->
+            <div class="st-metrics-grid">
+              <div class="st-card">
+                <div class="st-card-lbl" data-i18n="stPing">Ping</div>
+                <div class="st-card-val color-blue" id="stPingText">-- ms</div>
+              </div>
+              <div class="st-card">
+                <div class="st-card-lbl" data-i18n="stJitter">Jitter</div>
+                <div class="st-card-val color-purple" id="stJitterText">-- ms</div>
+              </div>
+              <div class="st-card">
+                <div class="st-card-lbl" data-i18n="stDownload">İndirme</div>
+                <div class="st-card-val color-green" id="stDownloadText">-- Mbps</div>
+              </div>
+              <div class="st-card">
+                <div class="st-card-lbl" data-i18n="stUpload">Yükleme</div>
+                <div class="st-card-val color-yellow" id="stUploadText">-- Mbps</div>
+              </div>
+            </div>
+
+            <!-- Center Analog/Digital Needle Speedometer -->
+            <div class="st-gauge-stage">
+              <div class="st-dial-wrap">
+                <svg class="st-dial-svg" viewBox="0 0 320 260" id="stDialSvg">
+                  <defs>
+                    <linearGradient id="stArcGradDown" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#38BDF8"/>
+                      <stop offset="50%" stop-color="#8B5CF6"/>
+                      <stop offset="100%" stop-color="#10B981"/>
+                    </linearGradient>
+                    <linearGradient id="stArcGradUp" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#8B5CF6"/>
+                      <stop offset="100%" stop-color="#F59E0B"/>
+                    </linearGradient>
+                    <filter id="stGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="280">
+                      <feGaussianBlur stdDeviation="4" result="blur"/>
+                      <feMerge>
+                        <feMergeNode in="blur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  <!-- Background 240° Arc (from 150° to 390°) -->
+                  <path id="stTrackArc" d="" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" stroke-linecap="round"/>
+                  <!-- Active Glowing Arc -->
+                  <path id="stValueArc" d="" fill="none" stroke="url(#stArcGradDown)" stroke-width="14" stroke-linecap="round" filter="url(#stGlow)"/>
+
+                  <!-- Tick Marks & Scale Labels injected by JS -->
+                  <g id="stTicksGroup"></g>
+
+                  <!-- Animated Needle -->
+                  <g id="stNeedleGroup" transform="rotate(-120 160 160)">
+                    <polygon points="157,160 163,160 160.8,56 159.2,56" fill="#FFFFFF" filter="url(#stGlow)"/>
+                    <circle cx="160" cy="160" r="9" fill="#151724" stroke="#FFFFFF" stroke-width="3"/>
+                  </g>
+                </svg>
+
+                <div class="st-readout">
+                  <div class="st-phase" id="stStateText" data-i18n="stReady">Hazır</div>
+                  <div class="st-live-num" id="stNumText">0.0</div>
+                  <div class="st-unit">Mbps</div>
+                </div>
+              </div>
+
+              <!-- Live Sparkline Canvas -->
+              <div class="st-spark-wrap">
+                <canvas id="stLiveCanvas" height="58"></canvas>
+                <div class="st-server-tag" data-i18n="stServerInfo">Cloudflare Edge</div>
+              </div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="speed-action-wrap">
+              <button class="btn-modern btn-primary btn-lg" id="btnStartSpeedtest">
+                <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                <span id="stBtnLabel" data-i18n="stStartBtn">Başlat</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- PAGE 4: STEAM & SYSTEM                         -->
+        <!-- ============================================== -->
+        <section class="view-pane" id="tab-system">
+          <div class="dl-page-header">
+            <h2 class="section-heading" data-i18n="sysHeading">Steam & Sistem</h2>
+            <p class="section-desc" data-i18n="sysDesc">Steam istemcisi, hesap ve disk bilgileri.</p>
+          </div>
+
+          <div class="info-block">
+            <div class="block-head" data-i18n="sysSteamBlock">STEAM İSTEMCİSİ</div>
+            <div class="info-grid">
+              <div><span class="lbl" data-i18n="sysStatus">Durum</span>: <span class="val" id="sysSteamStatus">-</span></div>
+              <div><span class="lbl" data-i18n="sysUser">Profil</span>: <span class="val val-bold" id="sysPersonaName">-</span></div>
+              <div><span class="lbl" data-i18n="sysPid">PID</span>: <span class="val" id="sysSteamPid">-</span></div>
+              <div><span class="lbl" data-i18n="sysAccount">Hesap</span>: <span class="val" id="sysAccountName">-</span></div>
+              <div><span class="lbl" data-i18n="sysRam">Bellek</span>: <span class="val" id="sysSteamRam">-</span></div>
+              <div><span class="lbl" data-i18n="sysSteamId">SteamID64</span>: <span class="val color-blue" id="sysSteamId64">-</span></div>
+              <div><span class="lbl" data-i18n="sysPath">Klasör</span>: <span class="val" id="sysSteamPath">-</span></div>
+              <div><span class="lbl" data-i18n="sysRunningApp">Oynanan Oyun</span>: <span class="val" id="sysRunningApp">-</span></div>
+            </div>
+          </div>
+
+          <div class="info-block">
+            <div class="block-head" data-i18n="sysRpcBlock">DISCORD RICH PRESENCE</div>
+            <div class="info-grid">
+              <div><span class="lbl" data-i18n="sysRpcStatus">Durum</span>: <span class="val" id="sysRpcStatus">-</span></div>
+              <div><span class="lbl" data-i18n="sysRpcAccount">Hesap</span>: <span class="val val-bold" id="sysRpcUser">-</span></div>
+            </div>
+          </div>
+
+          <div class="info-block">
+            <div class="block-head" data-i18n="sysDiskBlock">DİSKLER</div>
+            <div class="disk-rows" id="diskListContainer" data-i18n="sysScanning">Kontrol ediliyor...</div>
+          </div>
+
+          <div class="info-block block-vac">
+            <div class="block-head color-green" data-i18n="sysVacHead">VAC GÜVENLİĞİ</div>
+            <p class="vac-text" data-i18n="sysVacText">
+              Steam belleğine veya oyun dosyalarına müdahale etmez. Yalnızca Steam manifest ve kayıt defteri verilerini salt-okunur okur.
+            </p>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- PAGE 5: SETTINGS & LICENSE                     -->
+        <!-- ============================================== -->
+        <section class="view-pane" id="tab-settings">
+          <div class="dl-page-header">
+            <h2 class="section-heading" data-i18n="setHeading">Ayarlar</h2>
+            <p class="section-desc" data-i18n="setDesc">Dil, indirme algılama, Discord ve lisans.</p>
+          </div>
+
+          <!-- Language Selector -->
+          <div class="setting-item">
+            <div>
+              <div class="st-title" data-i18n="setLangTitle">Dil</div>
+              <div class="st-desc" data-i18n="setLangDesc">Arayüz dilini seç.</div>
+            </div>
+            <div class="select-wrap">
+              <select class="modern-select" id="languageSelect"></select>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <div class="st-title" data-i18n="setAutoTitle">Otomatik indirme algılama</div>
+              <div class="st-desc" data-i18n="setAutoDesc">Steam'de başlayan indirmeleri otomatik yakalar.</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="autoDetectCheck" checked>
+              <span class="switch-slide"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <div class="st-title" data-i18n="setRpcTitle">Discord Rich Presence</div>
+              <div class="st-desc" data-i18n="setRpcDesc">İndirilen veya oynanan oyunu kapağıyla birlikte Discord profilinde gösterir.</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="discordRpcCheck" checked>
+              <span class="switch-slide"></span>
+            </label>
+          </div>
+
+          <div class="setting-item col-item">
+            <div class="lan-header-row">
+              <div>
+                <div class="st-title" data-i18n="setLanWebTitle">Web Arayüzü (LAN / Mobil)</div>
+                <div class="st-desc" data-i18n="setLanWebDesc">Aynı Wi-Fi ağındaki telefon veya tarayıcıdan indirmeleri takip et ve bilgisayarı yönet.</div>
+              </div>
+              <div class="lan-controls-inline">
+                <label class="lan-port-lbl" for="lanWebPort" data-i18n="setLanPortLabel">Port</label>
+                <input type="number" class="dark-input lan-port-input" id="lanWebPort" value="8080" min="1024" max="65535">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="lanWebCheck">
+                  <span class="switch-slide"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="lan-active-panel" id="lanActivePanel" style="display: none;">
+              <div class="lan-qr-box">
+                <img id="lanQrImg" src="" alt="QR" width="116" height="116">
+              </div>
+              <div class="lan-info-col">
+                <div class="lan-url-row">
+                  <code class="lan-url-code" id="lanUrlText">http://127.0.0.1:8080</code>
+                  <button class="btn-modern btn-ghost btn-sm" id="btnCopyLanUrl" data-i18n="setLanCopy">Kopyala</button>
+                </div>
+                <div class="lan-sub-hint" data-i18n="setLanScanHint">Telefon kamerasıyla QR kodu okut veya adresi tarayıcıda aç.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-item col-item">
+            <div class="st-title" data-i18n="setWebhookTitle">Discord Webhook</div>
+            <div class="st-desc" data-i18n="setWebhookDesc">İndirme bittiğinde bu webhook adresine mesaj gönderir.</div>
+            <input type="text" class="dark-input" id="webhookInput" placeholder="https://discord.com/api/webhooks/..." style="margin-top: 10px;">
+          </div>
+
+          <!-- Open-Source Non-Commercial License Card -->
+          <div class="license-card">
+            <div class="license-top">
+              <img src="app-icon.png" alt="App Logo" class="license-logo">
+              <div>
+                <div class="license-title">SteamDownloadManager <span class="license-ver">S-D-M v2.0</span></div>
+                <div class="license-badge" data-i18n="setLicenseBadge">AÇIK KAYNAK • ÜCRETSİZ • SATILAMAZ (CC BY-NC-SA 4.0)</div>
+              </div>
+            </div>
+            <p class="license-text" data-i18n="setLicenseText">
+              Steam Smart Shutdown ücretsiz ve açık kaynaklıdır (CC BY-NC-SA 4.0). Kaynak kodu incelenebilir ve geliştirilebilir ancak izinsiz satılamaz ve ticari amaçla kullanılamaz.
+            </p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- TUTORIAL / ONBOARDING MODAL -->
+  <div class="tutorial-overlay" id="tutorialOverlay" style="display: none;">
+    <div class="tutorial-modal">
+      <div class="tut-head">
+        <div class="tut-brand">
+          <img src="app-icon.png" alt="S-D-M" class="tut-logo">
+          <span class="tut-brand-name">S-D-M</span>
+        </div>
+        <button class="btn-text-subtle" id="btnTutSkip" data-i18n="tutSkip">Atla</button>
+      </div>
+      <div class="tut-body">
+        <div class="tut-icon-circle" id="tutIconCircle"></div>
+        <h3 class="tut-title" id="tutTitle">SteamDownloadManager (S-D-M)</h3>
+        <p class="tut-desc" id="tutDesc"></p>
+      </div>
+      <div class="tut-footer">
+        <div class="tut-dots" id="tutDots"></div>
+        <div class="tut-actions">
+          <button class="btn-modern btn-ghost" id="btnTutPrev" data-i18n="tutPrev">Geri</button>
+          <button class="btn-modern btn-primary" id="btnTutNext" data-i18n="tutNext">İleri</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

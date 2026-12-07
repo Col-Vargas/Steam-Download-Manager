@@ -1,0 +1,25 @@
+# Build outputs & NuGet packages
+bin/
+obj/
+packages/
+runtimes/
+.vs/
+*.exe
+*.dll
+*.pdb
+*.xml
+*.exe.config
+*.user
+*.suo
+*.cache
+
+# Runtime & legacy scratch files
+steam_games_cache.json
+rpc_test*.cs
+main.js
+preload.js
+steam-core.js
+package.json
+package-lock.json
+node_modules/
+SteamSmartShutdown.bat
